@@ -1,0 +1,27 @@
+{
+  "name": "gitmk",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/makinataadm/GitMK.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/makinataadm/GitMK/issues"
+  },
+  "homepage": "https://github.com/makinataadm/GitMK#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}
