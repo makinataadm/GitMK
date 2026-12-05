@@ -6,8 +6,12 @@ document.title='Painel master | GitMK'
 const {data:{user}}=await db.auth.getUser()
 if(user?.id!==adminId){app.innerHTML='<div class="login">'+logo+'<section class="panel"><small>ADMIN MASTER</small><h1>Acesso ao painel</h1><form><label>Usuário ou e-mail<input name="login" required autocomplete="username"></label><label>Senha<input type="password" name="password" required autocomplete="current-password"></label><button class="btn">Entrar</button><p role="status"></p></form></section><a href="/">Voltar à loja</a></div>'
 app.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,{login,password}=formData(f);f.querySelector('button').disabled=true;const r=await db.auth.signInWithPassword({email:login.trim().includes('@')?login.trim():login.trim()+'@gmail.com',password});if(r.data.user?.id===adminId){await admin();return}if(r.data.session)await db.auth.signOut();f.querySelector('[role=status]').textContent=r.error?.code==='email_not_confirmed'?'Confirme seu e-mail para acessar.':'Usuário ou senha inválidos.';f.querySelector('button').disabled=false};return}
-let tab='overview'
-async function render(){const result=await Promise.all(['categories','menu','requests'].map(t=>db.from(t).select('*').order(t==='requests'?'created_at':'position',{ascending:t!=='requests'})));if(result.some(r=>r.error)){problem('Falha ao carregar o painel. Atualize a página para tentar novamente.');return}
+let tab='overview', renderVersion=0
+async function render(){
+const version=++renderVersion
+const workspace=app.querySelector('#workspace')
+if(workspace)workspace.innerHTML='<div class="sk-list" role="status" aria-label="Carregando seção"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>'
+const result=await Promise.all(['categories','menu','requests'].map(t=>db.from(t).select('*').order(t==='requests'?'created_at':'position',{ascending:t!=='requests'})));if(version!==renderVersion)return;if(result.some(r=>r.error)){problem('Falha ao carregar o painel. Atualize a página para tentar novamente.');return}
 const [categories,menu,requests]=result.map(r=>r.data)
 app.innerHTML='<div class="dashboard"><aside>'+logo+'<p><small>ADMIN MASTER</small></p><nav>'+Object.entries(titles).map(([k,v])=>'<button data-tab="'+k+'" class="'+(tab===k?'active':'')+'">'+v+'</button>').join('')+'</nav><a href="/">Ver site ↗</a><button id="logout">Sair</button></aside><main><div class="adminbar"><span>Painel administrativo</span><b>●　Administrador master</b></div><section class="row"><h1>'+titles[tab]+'</h1>'+(['categories','menu'].includes(tab)?'<button class="btn" id="add">＋ '+(tab==='menu'?'Novo item':'Nova categoria')+'</button>':'')+'</section><div id="workspace"></div></main></div>'
 const target=app.querySelector('#workspace')

@@ -1,0 +1,29 @@
+@view-transition{navigation:auto}
+html{background:#03090c}
+.boot{width:min(1280px,94%);margin:auto;padding:18px 0}
+.sk{display:block;border-radius:10px;background:#0e2226;background-image:linear-gradient(105deg,transparent 35%,#1a393b 50%,transparent 65%);background-size:240% 100%;animation:shimmer 1.5s linear infinite}
+.top{height:42px;width:100%;margin-bottom:35px}
+.sk-body{display:grid;gap:20px}
+.hero-sk{height:clamp(240px,32vw,430px)}
+.lines-sk{height:24px;width:62%}
+.sk-grid,.sk-list{display:grid;gap:14px}
+.sk-grid{grid-template-columns:repeat(4,1fr)}
+.sk-grid .sk{height:164px}
+.sk-list .sk{height:66px}
+[data-screen="product"] .sk-body{grid-template-columns:1fr 1fr}
+[data-screen="product"] .hero-sk{aspect-ratio:1;height:auto}
+[data-screen="product"] .lines-sk{width:100%;height:60%}
+[data-screen="product"] .sk-grid{grid-column:1/-1}
+[data-screen="admin"] .boot{display:grid;grid-template-columns:minmax(130px,18%) 1fr;gap:24px}
+[data-screen="admin"] .top{height:80vh}
+[data-screen="admin"] .hero-sk,[data-screen="search"] .hero-sk{height:150px}
+catalog-photo:empty{background:#102326;animation:pulse 1.3s ease-in-out infinite alternate}
+#app>main,#workspace:not(:has(.sk-list)),.productSection:not([hidden]),.card{animation:arrive .24s ease-out both}
+::view-transition-old(root){animation:leave .13s ease-out both}
+::view-transition-new(root){animation:arrive .22s ease-out both}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes pulse{to{opacity:.58}}
+@keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes leave{to{opacity:0}}
+@media(max-width:620px){.sk-grid{grid-template-columns:repeat(2,1fr)}[data-screen="product"] .sk-body,[data-screen="admin"] .boot{grid-template-columns:1fr}[data-screen="admin"] .top{height:75px}[data-screen="product"] .lines-sk{height:60px}}
+@media(prefers-reduced-motion:reduce){.sk,catalog-photo:empty,#app>main,#workspace:not(:has(.sk-list)),.productSection:not([hidden]),.card,::view-transition-old(root),::view-transition-new(root){animation:none}html{scroll-behavior:auto!important}}
