@@ -1,1 +1,14 @@
-{"framework":"vite","rewrites":[{"source":"/((?!assets/|art/).*)","destination":"/index.html"}]}
+{
+  "framework": "vite",
+  "headers": [
+    {
+      "source": "/backend/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+    }
+  ],
+  "rewrites": [
+    { "source": "/backend/rest/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/rest/v1/:path*" },
+    { "source": "/backend/auth/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/auth/v1/:path*" },
+    { "source": "/((?!assets/|art/|backend/).*)", "destination": "/index.html" }
+  ]
+}
