@@ -28,6 +28,15 @@ export function productLink(product) {
   if (!url) return '<span>Link ainda não informado.</span>'
   return '<details class="product-link"><summary class="btn">Ver Link</summary><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+'</a></details>'
 }
+const aiNames = product => Array.isArray(product.details?.compatible_with) ? product.details.compatible_with : []
+const splitNames = value => value.split(',').map(name => name.trim()).filter((name, i, all) => name && all.findIndex(other => other.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR')) === i)
+export const searchText = product => [product.name, product.description, product.details?.what_it_does, ...aiNames(product)].filter(Boolean).join(' ')
+
+export function compatibility(product) {
+  const names = aiNames(product)
+  if (!names.length) return ''
+  return '<div class="compat"><span>Compatível com</span><ul>'+names.map(name => '<li>'+esc(name)+'</li>').join('')+'</ul></div>'
+}
 const options=(labels,current)=>labels.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>').join('')
 async function readSquare(file){
   const header=new Uint8Array(await file.slice(0,12).arrayBuffer())
@@ -53,7 +62,7 @@ export async function manageProducts(target,categories,reload){
   function edit(p){
     if(!categories.length){problem('Cadastre uma categoria antes de adicionar um item.');return}
     const d=p.details||{}
-    dialog(p.id?'Editar produto ou serviço':'Novo produto ou serviço','<form id="itemForm"><fieldset><legend>Identificação</legend><label>Tipo<select name="kind">'+options([['Produto','Produto'],['Serviço','Serviço']],p.kind)+'</select></label><label>Categoria<select required name="category_id">'+options(categories.map(c=>[c.id,c.name]),p.category_id)+'</select></label><label>Nome<input required maxlength="140" name="name" value="'+esc(p.name)+'"></label><label>Descrição curta<textarea required name="description">'+esc(p.description)+'</textarea></label><label>Link do produto ou serviço<input type="url" name="product_url" required placeholder="https://..." value="'+esc(d.product_url)+'"></label></fieldset><fieldset><legend>Imagem principal</legend><div id="imagePreview">'+(p.id?picture(p):'')+'</div><label>Imagem WebP quadrada (1:1)<input type="file" name="file" accept=".webp,image/webp" '+(p.id?'':'required')+'></label><p>Uma imagem por item. Selecionar outra substitui a atual ao salvar.</p></fieldset><label>Visibilidade<select name="published">'+options([['false','Rascunho'],['true','Publicado na loja']],String(Boolean(p.published)))+'</select></label><p role="status"></p><button class="btn">Salvar item</button></form>')
+    dialog(p.id?'Editar produto ou serviço':'Novo produto ou serviço','<form id="itemForm"><fieldset><legend>Identificação</legend><label>Tipo<select name="kind">'+options([['Produto','Produto'],['Serviço','Serviço']],p.kind)+'</select></label><label>Categoria<select required name="category_id">'+options(categories.map(c=>[c.id,c.name]),p.category_id)+'</select></label><label>Nome<input required maxlength="140" name="name" value="'+esc(p.name)+'"></label><label>Descrição curta<textarea required name="description">'+esc(p.description)+'</textarea></label><label>O que faz (opcional)<textarea name="what_it_does" maxlength="2000">'+esc(d.what_it_does)+'</textarea></label><label>Compatível com quais IAs (opcional, separe por vírgula)<input name="compatible_with" maxlength="300" placeholder="Claude, ChatGPT, Gemini" value="'+esc(aiNames(p).join(', '))+'"></label><label>Link do produto ou serviço<input type="url" name="product_url" required placeholder="https://..." value="'+esc(d.product_url)+'"></label></fieldset><fieldset><legend>Imagem principal</legend><div id="imagePreview">'+(p.id?picture(p):'')+'</div><label>Imagem WebP quadrada (1:1)<input type="file" name="file" accept=".webp,image/webp" '+(p.id?'':'required')+'></label><p>Uma imagem por item. Selecionar outra substitui a atual ao salvar.</p></fieldset><label>Visibilidade<select name="published">'+options([['false','Rascunho'],['true','Publicado na loja']],String(Boolean(p.published)))+'</select></label><p role="status"></p><button class="btn">Salvar item</button></form>')
     const form=modal.querySelector('#itemForm'),input=form.elements.file,status=form.querySelector('[role=status]')
     input.onchange=async()=>{const file=input.files[0];input.setCustomValidity('');status.textContent='';if(!file)return
       try{const base64=await readSquare(file);if(input.files[0]!==file)return;const img=new Image();img.src='data:image/webp;base64,'+base64;img.alt='Prévia da imagem';form.querySelector('#imagePreview').replaceChildren(img)}catch(err){if(input.files[0]!==file)return;input.setCustomValidity(err.message);status.textContent=err.message;input.reportValidity()}}
@@ -61,7 +70,7 @@ export async function manageProducts(target,categories,reload){
       try{const f=new FormData(form)
         const url=webAddress(f.get('product_url').trim())
         if(!url)throw Error('Informe um endereço válido começando por https:// ou http://.')
-        const record={name:f.get('name').trim(),description:f.get('description').trim(),category_id:f.get('category_id'),kind:f.get('kind'),published:f.get('published')==='true',details:{...d,product_url:url},revision:crypto.randomUUID()}
+        const record={name:f.get('name').trim(),description:f.get('description').trim(),category_id:f.get('category_id'),kind:f.get('kind'),published:f.get('published')==='true',details:{...d,product_url:url,what_it_does:f.get('what_it_does').trim(),compatible_with:splitNames(f.get('compatible_with'))},revision:crypto.randomUUID()}
         if(input.files.length)record.image_base64=await readSquare(input.files[0])
         const q=p.id?db.from('products').update(record).eq('id',p.id).eq('revision',p.revision):db.from('products').insert(record)
         const r=await q.select('id').single()
@@ -74,5 +83,5 @@ export async function manageProducts(target,categories,reload){
 
 export function productDetail(p,categories){
   const category=categories.find(c=>c.id===p.category_id)
-  return '<div class="productPage"><p class="crumb"><a href="/">Início</a> / <a href="/busca?categoria='+esc(p.category_id)+'">'+esc(category?.name)+'</a> / '+esc(p.name)+'</p><section class="detail">'+picture(p)+'<div><small>'+esc(p.kind)+'</small><h1>'+esc(p.name)+'</h1><p>'+esc(p.description)+'</p>'+productLink(p)+'</div></section><a href="/busca">Explorar outras soluções</a></div>'
+  return '<div class="productPage"><p class="crumb"><a href="/">Início</a> / <a href="/busca?categoria='+esc(p.category_id)+'">'+esc(category?.name)+'</a> / '+esc(p.name)+'</p><section class="detail">'+picture(p)+'<div><small>'+esc(p.kind)+'</small><h1>'+esc(p.name)+'</h1><p>'+esc(p.description)+'</p>'+(p.details?.what_it_does?'<div class="what-it-does"><h3>O que faz</h3><p>'+esc(p.details.what_it_does)+'</p></div>':'')+compatibility(p)+productLink(p)+'</div></section><a href="/busca">Explorar outras soluções</a></div>'
 }
