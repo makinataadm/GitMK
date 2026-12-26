@@ -13,7 +13,7 @@ const categories=categoryResult.data||[],menu=menuResult.data||[],products=produ
 const categoryUrl=id=>'/busca?categoria='+encodeURIComponent(id)
 function menuUrl(m){return ({inicio:'/',busca:'/busca',categoria:categoryUrl(m.category_id),videos:'/busca?grupo=videos',contato:'#contato'})[m.destination]}
 function links(){return menu.map(m=>'<a class="'+(m.destination==='contato'?'talk':'')+'" href="'+menuUrl(m)+'">'+esc(m.label)+'</a>').join('')}
-function shell(content){app.innerHTML='<header><div class="bar">'+logo+'<nav aria-label="Menu principal">'+links()+'</nav></div></header><main>'+content+'</main><footer>'+logo+'<span>Criatividade em código. Impacto em cada entrega.</span><a href="/admin">Painel master</a></footer>'}
+function shell(content){app.innerHTML='<header><div class="bar">'+logo+'<nav aria-label="Menu principal">'+links()+'</nav></div></header><main>'+content+'</main><footer>'+logo+'<span>Criatividade em código. Impacto em cada entrega.</span></footer>'}
 const cta='<section class="cta"><h2>Seu próximo projeto<br><em>começa aqui.</em></h2><p>Conte sua ideia. A GitMK transforma em solução.</p><a class="btn" href="#contato">Vamos conversar →</a></section>'
 function chips(active){return '<div class="chips"><a class="'+(!active?'active':'')+'" href="/busca">Todos</a>'+categories.map(c=>'<a class="'+(active===c.id?'active':'')+'" href="'+categoryUrl(c.id)+'">'+esc(c.name)+'</a>').join('')+'</div>'}
 function catCard(c){return '<a class="card" href="'+categoryUrl(c.id)+'"><img src="'+art(c.artwork)+'" alt=""><div><small>'+esc(c.badge||'Categoria')+'</small><h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p><b>Explorar categoria →</b></div></a>'}
