@@ -7,12 +7,13 @@
     ] },
     { "source": "/backend/:path*", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] },
     { "source": "/(admin|adminmaster|admin.html)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/audio/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
     { "source": "/art/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
   ],
   "rewrites": [
     { "source": "/backend/rest/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/rest/v1/:path*" },
     { "source": "/backend/auth/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/auth/v1/:path*" },
     { "source": "/(admin|adminmaster)", "destination": "/admin.html" },
-    { "source": "/((?!assets/|art/|backend/).*)", "destination": "/api/page" }
+    { "source": "/((?!assets/|art/|audio/|backend/).*)", "destination": "/api/page" }
   ]
 }

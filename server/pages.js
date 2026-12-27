@@ -18,7 +18,10 @@ const latest=dates=>dates.filter(Boolean).sort().at(-1)
 const marked=new Marked({renderer:{
   html:({text})=>esc(text),
   heading({tokens,depth}){const inner=this.parser.parseInline(tokens);return `<h${depth} id="${esc(plain(inner.replace(/<[^>]+>/g,'')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))}">${inner}</h${depth}>`},
-  link({href,tokens}){const inner=this.parser.parseInline(tokens),local=/^[/#](?!\/)/.test(href),to=local?href:webAddress(href);return to?`<a href="${esc(to)}"${local?'':' rel="noopener"'}>${inner}</a>`:inner},
+  link({href,tokens}){const inner=this.parser.parseInline(tokens)
+    // Link para um MP3 do próprio site vira um player.
+    if(/^\/audio\/[a-z0-9-]+\.mp3$/.test(href))return `<span class="player">${inner}<audio controls preload="none" src="${href}"></audio></span>`
+    const local=/^[/#](?!\/)/.test(href),to=local?href:webAddress(href);return to?`<a href="${esc(to)}"${local?'':' rel="noopener"'}>${inner}</a>`:inner},
   image:({text})=>esc(text)
 }})
 
