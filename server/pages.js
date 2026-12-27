@@ -9,7 +9,7 @@ const ANALYTICS=/^G-[A-Z0-9]{6,12}$/.test(env.GA_MEASUREMENT_ID||'')?env.GA_MEAS
 const VERSION=(env.VERCEL_GIT_COMMIT_SHA||'dev').slice(0,8)
 const abs=path=>SITE+path
 const json=v=>JSON.stringify(v).replace(/</g,'\\u003c')
-const day=v=>new Date(v).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
+const day=v=>new Date(/^\d{4}-\d\d-\d\d$/.test(v)?v+'T12:00:00Z':v).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
 const number=n=>Number(n).toLocaleString('pt-BR')
 const count=(n,one,many)=>n+' '+(n===1?one:many)
 const cut=(v,max=158)=>{const s=String(v??'').replace(/\s+/g,' ').trim();return s.length<=max?s:s.slice(0,max-1).replace(/\s+\S*$/,'').replace(/[.,;:]$/,'')+'…'}
