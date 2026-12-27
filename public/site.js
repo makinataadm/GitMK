@@ -1,0 +1,44 @@
+// Melhorias opcionais: as páginas públicas funcionam sem este arquivo, menos o envio do formulário.
+document.querySelectorAll('.article pre,.install pre').forEach(pre=>{
+  const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copiar'
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(pre.querySelector('code').textContent.trimEnd());b.textContent='Copiado'}catch{b.textContent='Selecione e copie'}setTimeout(()=>b.textContent='Copiar',1800)}
+  const box=document.createElement('div');box.className='codebox';pre.replaceWith(box);box.append(b,pre)
+})
+const filters=document.querySelector('#filters')
+if(filters)filters.onchange=e=>{if(e.target.name!=='q')filters.requestSubmit()}
+const contact=document.querySelector('#contact')
+if(contact)contact.onsubmit=async e=>{
+  e.preventDefault()
+  const button=contact.querySelector('button'),status=contact.querySelector('[role=status]')
+  button.disabled=true;status.textContent='Enviando…'
+  try{
+    const r=await fetch('/backend/rest/v1/rpc/submit_request',{method:'POST',headers:{apikey:contact.dataset.key,'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(contact)),product_ids:[]})})
+    if(!r.ok)throw Error()
+    contact.reset();status.textContent='Mensagem recebida. A resposta vai para o e-mail informado.'
+  }catch{status.textContent='Falha ao enviar. Confira os dados e tente novamente.'}
+  button.disabled=false
+}
+// Google Analytics: só é carregado depois do aceite. A escolha fica em localStorage.
+const analytics=document.body.dataset.analytics
+if(analytics){
+  const key='gitmk-analytics'
+  const saved=()=>{try{return localStorage.getItem(key)}catch{return null}}
+  const save=v=>{try{localStorage.setItem(key,v)}catch{}}
+  const load=()=>{
+    window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)}
+    gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})
+    gtag('js',new Date());gtag('config',analytics)
+    const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+analytics;document.head.append(s)
+  }
+  const ask=()=>{
+    if(document.querySelector('.consent'))return
+    const box=document.createElement('section');box.className='consent';box.setAttribute('aria-label','Preferências de cookies')
+    box.innerHTML='<p>Podemos usar cookies do Google Analytics para contar visitas e melhorar o site? <a href="/privacidade">Saiba mais</a></p><div class="actions"><button type="button" data-v="nao">Recusar</button><button type="button" data-v="sim">Aceitar</button></div>'
+    box.onclick=e=>{const v=e.target.dataset.v;if(!v)return;const before=saved();save(v);box.remove()
+      if(v==='sim'&&!window.gtag)load()
+      if(v==='nao'&&before==='sim'){for(const c of document.cookie.split(';')){const n=c.split('=')[0].trim();if(n.startsWith('_ga'))for(const h of ['',';domain='+location.hostname,';domain=.'+location.hostname.split('.').slice(-2).join('.')])document.cookie=n+'=;path=/;max-age=0'+h}location.reload()}}
+    document.body.append(box)
+  }
+  if(saved()==='sim')load();else if(!saved())ask()
+  document.querySelector('#cookies').onclick=ask
+}
