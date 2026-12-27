@@ -54,3 +54,6 @@ footer{flex-wrap:wrap;align-items:flex-start;justify-content:space-between}foote
 .consent{position:fixed;inset:auto 14px 14px;max-width:520px;margin:auto;z-index:20;background:#0a191b;border:1px solid #41845b;border-radius:14px;padding:18px}
 @media(max-width:620px){.searchbox{max-width:none}.homesearch .btn,.searchbox .btn{padding:12px 14px}.article{font-size:16px}.bar nav a{padding:6px 2px}.facts dt{flex-basis:45%}}
 .hero .heroText{padding-left:0}.hero .homesearch{margin:22px 0 14px;max-width:560px}.hero .note{font-size:15px}.section>h2{margin-bottom:18px}.steps article{align-items:flex-start}.faq{margin-top:44px}
+.slider{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.slider::-webkit-scrollbar{display:none}.track{display:flex;width:max-content}.track>.card{flex:none;width:clamp(230px,23vw,320px);margin-right:16px}
+.track.moving{animation:slide calc(var(--n)*8s) linear infinite;will-change:transform}.track.held,.track.stopped,.slider:focus-within .track{animation-play-state:paused}@media(hover:hover){.slider:hover .track{animation-play-state:paused}}@keyframes slide{to{transform:translateX(calc(-100%/3))}}
+.pause{padding:6px 14px;font-size:14px}

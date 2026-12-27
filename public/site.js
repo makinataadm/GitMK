@@ -42,3 +42,17 @@ if(analytics){
   if(saved()==='sim')load();else if(!saved())ask()
   document.querySelector('#cookies').onclick=ask
 }
+// Categorias da página inicial: deslizam devagar para a esquerda, sem fim. Param com o mouse, o toque, o teclado ou o botão.
+const slider=document.querySelector('.slider'),track=slider?.firstElementChild
+if(track?.children.length>1){
+  const cards=[...track.children]
+  for(let i=0;i<2;i++)track.append(...cards.map(c=>{const n=c.cloneNode(true);n.setAttribute('aria-hidden','true');n.tabIndex=-1;return n}))
+  let stopped=matchMedia('(prefers-reduced-motion: reduce)').matches,timer
+  const b=document.createElement('button');b.type='button';b.className='pause'
+  const show=()=>{b.textContent=stopped?'Deslizar':'Pausar';b.setAttribute('aria-label',b.textContent+' as categorias');track.classList.toggle('stopped',stopped)}
+  b.onclick=()=>{stopped=!stopped;show()};show()
+  slider.previousElementSibling.append(b)
+  slider.addEventListener('touchstart',()=>{clearTimeout(timer);track.classList.add('held')},{passive:true})
+  for(const t of ['touchend','touchcancel'])slider.addEventListener(t,()=>{timer=setTimeout(()=>track.classList.remove('held'),2500)})
+  track.classList.add('moving')
+}
