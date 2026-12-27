@@ -1,14 +1,18 @@
 {
   "framework": "vite",
   "headers": [
-    {
-      "source": "/backend/:path*",
-      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
-    }
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+    ] },
+    { "source": "/backend/:path*", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] },
+    { "source": "/(admin|adminmaster|admin.html)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/art/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
   ],
   "rewrites": [
     { "source": "/backend/rest/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/rest/v1/:path*" },
     { "source": "/backend/auth/v1/:path*", "destination": "https://otswhxinkygnyzxxgvcl.supabase.co/auth/v1/:path*" },
-    { "source": "/((?!assets/|art/|backend/).*)", "destination": "/index.html" }
+    { "source": "/(admin|adminmaster)", "destination": "/admin.html" },
+    { "source": "/((?!assets/|art/|backend/).*)", "destination": "/api/page" }
   ]
 }

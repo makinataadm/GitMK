@@ -4,3 +4,4 @@ dist/
 .env*
 /*.png
 supabase/.temp/
+!.env.example
