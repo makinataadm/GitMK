@@ -1,6 +1,6 @@
 import {picture,productFields,productDetail,productLink,compatibility,searchText} from './products'
 import './style.css'
-import {db,esc,logo,app,dialog,problem,formData,art,money,photo} from './core'
+import {db,esc,logo,app,dialog,problem,formData,art,money,photo,findByRef,productUrl,categoryUrl} from './core'
 import {admin} from './master'
 const path=location.pathname.replace(/\/$/,'')||'/'
 const query=new URLSearchParams(location.search)
@@ -10,14 +10,13 @@ const [categoryResult,menuResult,productResult]=await Promise.all([
  db.from('products').select(productFields).eq('published',true).order('created_at',{ascending:false})
 ])
 const categories=categoryResult.data||[],menu=menuResult.data||[],products=productResult.data||[]
-const categoryUrl=id=>'/busca?categoria='+encodeURIComponent(id)
-function menuUrl(m){return ({inicio:'/',busca:'/busca',categoria:categoryUrl(m.category_id),videos:'/busca?grupo=videos',contato:'#contato'})[m.destination]}
+function menuUrl(m){return ({inicio:'/',busca:'/busca',categoria:categoryUrl(m.category_id,categories),videos:'/busca?grupo=videos',contato:'#contato'})[m.destination]}
 function links(){return menu.map(m=>'<a class="'+(m.destination==='contato'?'talk':'')+'" href="'+menuUrl(m)+'">'+esc(m.label)+'</a>').join('')}
 function shell(content){app.innerHTML='<header><div class="bar">'+logo+'<nav aria-label="Menu principal">'+links()+'</nav></div></header><main>'+content+'</main><footer>'+logo+'<span>Criatividade em código. Impacto em cada entrega.</span></footer>'}
 const cta='<section class="cta"><h2>Seu próximo projeto<br><em>começa aqui.</em></h2><p>Conte sua ideia. A GitMK transforma em solução.</p><a class="btn" href="#contato">Vamos conversar →</a></section>'
-function chips(active){return '<div class="chips"><a class="'+(!active?'active':'')+'" href="/busca">Todos</a>'+categories.map(c=>'<a class="'+(active===c.id?'active':'')+'" href="'+categoryUrl(c.id)+'">'+esc(c.name)+'</a>').join('')+'</div>'}
-function catCard(c){return '<a class="card" href="'+categoryUrl(c.id)+'"><img src="'+art(c.artwork)+'" alt=""><div><small>'+esc(c.badge||'Categoria')+'</small><h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p><b>Explorar categoria →</b></div></a>'}
-function productCard(p){return '<article class="card"><a href="/produto/'+p.id+'" aria-label="'+esc(p.name)+'">'+picture(p)+'</a><div><h3><a href="/produto/'+p.id+'">'+esc(p.name)+'</a></h3><p>'+esc(p.description)+'</p>'+compatibility(p)+productLink(p)+'</div></article>'}
+function chips(active){return '<div class="chips"><a class="'+(!active?'active':'')+'" href="/busca">Todos</a>'+categories.map(c=>'<a class="'+(active===c.id?'active':'')+'" href="'+categoryUrl(c.id,categories)+'">'+esc(c.name)+'</a>').join('')+'</div>'}
+function catCard(c){return '<a class="card" href="'+categoryUrl(c.id,categories)+'"><img src="'+art(c.artwork)+'" alt=""><div><small>'+esc(c.badge||'Categoria')+'</small><h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p><b>Explorar categoria →</b></div></a>'}
+function productCard(p){return '<article class="card"><a href="'+productUrl(p,products)+'" aria-label="'+esc(p.name)+'">'+picture(p)+'</a><div><h3><a href="'+productUrl(p,products)+'">'+esc(p.name)+'</a></h3><p>'+esc(p.description)+'</p>'+compatibility(p)+productLink(p)+'</div></article>'}
 // A página inicial destaca as primeiras categorias, na ordem de exibição definida no painel.
 const HOME_CARDS=4
 const slides=[['Tecnologia + criatividade','Ideias que viram','experiências digitais.','Skills, vídeos e sistemas web para levar seu projeto a outro nível.','hero'],['Produção criativa','Dê movimento','à sua marca.','Explore as categorias de criação em vídeo da GitMK.','motion'],['Desenvolvimento','Soluções digitais','sob medida.','Conte o que seu projeto precisa para sair do papel.','web']]
@@ -29,7 +28,7 @@ function filter(id){document.querySelector('.homechips').innerHTML=[{id:'',name:
 filter('')
 }
 function search(){
-const id=query.get('categoria')||'', videos=query.get('grupo')==='videos'
+const id=findByRef(query.get('categoria'),categories)?.id||'', videos=query.get('grupo')==='videos'
 shell('<section class="searchhero"><p><a href="/">Início</a>　/　Explorar soluções</p><h1>Encontre a solução para <em>sua ideia.</em></h1><p>Skills, vídeos e sistemas web para transformar projetos em resultados reais.</p><form id="search"><input name="q" aria-label="Buscar soluções" placeholder="Busque skills, vídeos e sistemas…" value="'+esc(query.get('q'))+'"><button class="btn">Buscar</button></form></section>'+chips(id||videos)+'<section class="results"><aside><h2>Filtros</h2><h3>Categoria</h3>'+categories.map(c=>'<label><input type="checkbox" value="'+c.id+'" '+(id===c.id||videos&&['motion','animacao'].includes(c.artwork)?'checked':'')+'> '+esc(c.name)+'</label>').join('')+'<p><a href="/busca">Limpar filtros</a></p></aside><div><div class="row"><h2 id="count"></h2><select id="sort" aria-label="Ordenar"><option>Relevância</option><option>Nome</option></select></div><div id="matches" class="cards"></div></div></section>'+cta)
 const search=document.querySelector('#search')
 function refresh(){const ids=[...app.querySelectorAll('aside :checked')].filter(x=>x.type==='checkbox').map(x=>x.value),q=search.q.value.trim().toLocaleLowerCase('pt-BR')
@@ -44,7 +43,9 @@ if(categoryResult.error||menuResult.error||productResult.error){shell('<div clas
 else if(path==='/admin'||path==='/adminmaster')await admin()
 else if(path==='/')home()
 else if(path==='/busca')search()
-else {const p=products.find(p=>path==='/produto/'+p.id);if(p){
+else {const ref=path.startsWith('/produto/')?path.slice(9):'';let name=ref;try{name=decodeURIComponent(ref)}catch{}
+const p=ref&&findByRef(name,products);if(p){
+history.replaceState(null,'',productUrl(p,products)+location.search+location.hash)
 document.title=p.name+' | GitMK'
 shell(productDetail(p,categories))
 }else shell('<section class="empty"><h1>Página não encontrada</h1><a href="/">Voltar ao início</a></section>')}

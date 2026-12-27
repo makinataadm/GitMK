@@ -1,4 +1,4 @@
-import {db, esc, modal, dialog, problem} from './core'
+import {db, esc, modal, dialog, problem, productUrl, categoryUrl} from './core'
 
 export const productFields = 'id,name,category_id,description,kind,published,details,revision,created_at'
 export const picture = p => '<catalog-photo data-id="'+esc(p.id)+'" aria-label="'+esc(p.name)+'"></catalog-photo>'
@@ -51,7 +51,7 @@ async function readSquare(file){
 export async function manageProducts(target,categories,reload){
   const {data:items,error}=await db.from('products').select(productFields).order('created_at',{ascending:false})
   if(error){problem(error);return}
-  target.innerHTML='<button class="btn" id="newProduct">＋ Novo produto ou serviço</button><section class="panel inventory">'+(items.map(p=>'<article class="listrow">'+picture(p)+'<div><h3>'+esc(p.name)+'</h3><p>'+esc(p.kind)+' · '+(p.published?'Publicado':'Rascunho')+'</p></div><div class="actions">'+(p.published?'<a href="/produto/'+p.id+'">Ver página</a>':'')+'<button data-edit="'+p.id+'">Editar</button><button data-delete="'+p.id+'">Excluir</button></div></article>').join('')||'Nenhum produto ou serviço cadastrado.')+'</section>'
+  target.innerHTML='<button class="btn" id="newProduct">＋ Novo produto ou serviço</button><section class="panel inventory">'+(items.map(p=>'<article class="listrow">'+picture(p)+'<div><h3>'+esc(p.name)+'</h3><p>'+esc(p.kind)+' · '+(p.published?'Publicado':'Rascunho')+'</p></div><div class="actions">'+(p.published?'<a href="'+productUrl(p,items)+'">Ver página</a>':'')+'<button data-edit="'+p.id+'">Editar</button><button data-delete="'+p.id+'">Excluir</button></div></article>').join('')||'Nenhum produto ou serviço cadastrado.')+'</section>'
   target.querySelector('#newProduct').onclick=()=>edit({})
   target.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(items.find(p=>p.id===b.dataset.edit)))
   target.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{
@@ -83,5 +83,5 @@ export async function manageProducts(target,categories,reload){
 
 export function productDetail(p,categories){
   const category=categories.find(c=>c.id===p.category_id)
-  return '<div class="productPage"><p class="crumb"><a href="/">Início</a> / <a href="/busca?categoria='+esc(p.category_id)+'">'+esc(category?.name)+'</a> / '+esc(p.name)+'</p><section class="detail">'+picture(p)+'<div><small>'+esc(p.kind)+'</small><h1>'+esc(p.name)+'</h1><p>'+esc(p.description)+'</p>'+(p.details?.what_it_does?'<div class="what-it-does"><h3>O que faz</h3><p>'+esc(p.details.what_it_does)+'</p></div>':'')+compatibility(p)+productLink(p)+'</div></section><a href="/busca">Explorar outras soluções</a></div>'
+  return '<div class="productPage"><p class="crumb"><a href="/">Início</a> / <a href="'+categoryUrl(p.category_id,categories)+'">'+esc(category?.name)+'</a> / '+esc(p.name)+'</p><section class="detail">'+picture(p)+'<div><small>'+esc(p.kind)+'</small><h1>'+esc(p.name)+'</h1><p>'+esc(p.description)+'</p>'+(p.details?.what_it_does?'<div class="what-it-does"><h3>O que faz</h3><p>'+esc(p.details.what_it_does)+'</p></div>':'')+compatibility(p)+productLink(p)+'</div></section><a href="/busca">Explorar outras soluções</a></div>'
 }
