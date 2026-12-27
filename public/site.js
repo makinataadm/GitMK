@@ -56,3 +56,34 @@ if(track?.children.length>1){
   for(const t of ['touchend','touchcancel'])slider.addEventListener(t,()=>{timer=setTimeout(()=>track.classList.remove('held'),2500)})
   track.classList.add('moving')
 }
+// Enquete em popup: abre uma vez; quem vota não vê de novo, quem fecha só depois de 7 dias.
+const poll=document.querySelector('.poll')
+if(poll){
+  const key='gitmk-poll',round=poll.dataset.round
+  const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
+  const write=v=>{try{localStorage.setItem(key,JSON.stringify({...read(),...v}))}catch{}}
+  const s=read()
+  if(!(s.round===round&&(s.voted||Date.now()<s.until))){
+    const open=()=>{
+      // Espera o aviso de cookies sair e o visitante terminar o que está digitando.
+      if(document.querySelector('.consent')||document.activeElement?.matches('input,textarea,select'))return setTimeout(open,3000)
+      // No celular vira uma faixa embaixo, sem travar a página.
+      if(matchMedia('(max-width:620px)').matches)poll.show();else poll.showModal()
+    }
+    setTimeout(open,6000)
+  }
+  const form=poll.querySelector('form'),status=form.querySelector('[role=status]'),vote=form.querySelector('.btn')
+  poll.querySelector('.close').onclick=()=>poll.close()
+  poll.addEventListener('close',()=>{if(!(read().round===round&&read().voted))write({round,voted:false,until:Date.now()+7*864e5})})
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    vote.disabled=true;status.textContent='Enviando…'
+    try{
+      const voter=read().voter||crypto.randomUUID();write({voter})
+      const r=await fetch('/backend/rest/v1/rpc/submit_vote',{method:'POST',headers:{apikey:poll.dataset.key,'Content-Type':'application/json'},body:JSON.stringify({p_round:round,p_option:new FormData(form).get('option'),p_voter:voter})})
+      if(!r.ok)throw Error()
+      write({round,voted:true})
+      form.querySelector('fieldset').remove();vote.remove();status.textContent='Voto registrado. Obrigado por ajudar a melhorar o GitMK!'
+    }catch{status.textContent='Falha ao enviar o voto. Tente novamente.';vote.disabled=false}
+  }
+}

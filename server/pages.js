@@ -23,6 +23,10 @@ const marked=new Marked({renderer:{
 }})
 
 // ---------- Estrutura comum ----------
+// Marca o GitMK como fonte preferida na conta Google de quem clica.
+const favorite=`<a class="fav" href="https://www.google.com/preferences/source?q=${encodeURIComponent(SITE+'/')}" target="_blank" rel="noopener" title="Favoritar o GitMK no Google">★ Favoritar</a>`
+// Vai no fim da página e fica oculta até o site.js abrir.
+const pollBox=p=>p?`<dialog class="poll" data-round="${esc(p.round)}" data-key="${esc(SUPABASE_KEY)}" aria-labelledby="pollTitle"><form><button type="button" class="close" aria-label="Fechar enquete">×</button><h2 id="pollTitle">${esc(p.question)}</h2>${p.note?`<p>${esc(p.note)}</p>`:''}<fieldset aria-labelledby="pollTitle">${p.options.map(o=>`<label><input type="radio" name="option" required value="${esc(o.id)}"><span>${esc(o.label)}</span></label>`).join('')}</fieldset><p role="status"></p><button class="btn">Votar</button></form></dialog>`:''
 const organization={'@type':'Organization','@id':abs('/#organizacao'),name:'GitMK',url:abs('/'),logo:abs('/art/skills.webp')}
 const menuUrl=(m,d)=>({inicio:'/',busca:'/repositorios',categoria:categoryUrl(m.category_id,d.categories),videos:'/busca?q=video',prompts:'/prompts',tutoriais:'/tutoriais',contato:'/contato'})[m.destination]||'/'
 
@@ -40,7 +44,7 @@ function layout(d,{path,title,description,body,schema=[],index=true,ads=false,im
   ].join('')
   const nav=d.menu.map(m=>{const to=menuUrl(m,d);return `<a${m.destination==='contato'?' class="talk"':''} href="${esc(to)}"${to===path?' aria-current="page"':''}>${esc(m.label)}</a>`}).join('')
   const footer='<footer><div>'+logo+'<p>Repositórios do GitHub para IA, explicados em português.</p></div><nav aria-label="Rodapé"><a href="/repositorios">Repositórios</a><a href="/prompts">Prompts</a><a href="/tutoriais">Tutoriais</a><a href="/sobre">Sobre</a><a href="/contato">Contato</a><a href="/privacidade">Privacidade e cookies</a><a href="/termos">Termos de uso</a>'+(ANALYTICS?'<button type="button" id="cookies">Preferências de cookies</button>':'')+'</nav><p class="legal">Projeto independente, sem vínculo com o GitHub nem com os autores dos repositórios. As marcas pertencem aos seus donos.</p></footer>'
-  return {status,body:`<!doctype html><html lang="pt-BR"><head>${head}</head><body${ANALYTICS?` data-analytics="${ANALYTICS}"`:''}><a class="skip" href="#conteudo">Ir para o conteúdo</a><header><div class="bar">${logo}<nav aria-label="Menu principal">${nav}</nav></div></header><main id="conteudo">${body}</main>${footer}</body></html>`}
+  return {status,body:`<!doctype html><html lang="pt-BR"><head>${head}</head><body${ANALYTICS?` data-analytics="${ANALYTICS}"`:''}><a class="skip" href="#conteudo">Ir para o conteúdo</a><header><div class="bar"><div class="brand">${logo}${favorite}</div><nav aria-label="Menu principal">${nav}</nav></div></header><main id="conteudo">${body}</main>${footer}${['/privacidade','/termos','/contato'].includes(path)||status!==200?'':pollBox(d.poll)}</body></html>`}
 }
 export const errorPage=()=>'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Volte em instantes | GitMK</title><link rel="stylesheet" href="/style.css"></head><body><main class="empty"><h1>O GitMK está fora do ar por um momento</h1><p>Tente de novo em um minuto.</p><a href="">Tentar novamente</a></main></body></html>'
 
