@@ -18,6 +18,15 @@ if(contact)contact.onsubmit=async e=>{
   }catch{status.textContent='Falha ao enviar. Confira os dados e tente novamente.'}
   button.disabled=false
 }
+// Conta a abertura da página e a ida ao site oficial. Envia só o item, sem identificar quem visita.
+const item=document.querySelector('[data-item]')
+if(item){
+  let master=false;try{master=Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch{}
+  const register=exit=>{if(!master)fetch('/backend/rest/v1/rpc/register_click',{method:'POST',keepalive:true,headers:{apikey:item.dataset.key,'Content-Type':'application/json'},body:JSON.stringify({p_item:item.dataset.item,p_exit:exit})}).catch(()=>{})}
+  if(performance.getEntriesByType('navigation')[0]?.type==='navigate')register(false)
+  const official=item.querySelector('.detail .btn')?.href
+  for(const type of ['click','auxclick'])item.addEventListener(type,e=>{if(official&&e.button<2&&e.target.closest('a')?.href===official)register(true)})
+}
 // Google Analytics: só é carregado depois do aceite. A escolha fica em localStorage.
 const analytics=document.body.dataset.analytics
 if(analytics){

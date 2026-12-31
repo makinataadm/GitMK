@@ -1,8 +1,9 @@
 import {manageProducts} from './products'
 import {managePosts} from './posts'
 import {managePoll} from './poll'
+import {showClicks} from './clicks'
 import {db,adminId,esc,logo,app,modal,dialog,formData,arts,art,problem} from './core'
-const titles={overview:'Visão geral',products:'Repositórios e itens',posts:'Prompts e tutoriais',categories:'Categorias',menu:'Menu do site',poll:'Enquete',requests:'Solicitações'}
+const titles={overview:'Visão geral',clicks:'Mais clicados',products:'Repositórios e itens',posts:'Prompts e tutoriais',categories:'Categorias',menu:'Menu do site',poll:'Enquete',requests:'Solicitações'}
 export async function admin(){
 document.title='Painel master | GitMK'
 const {data:{user}}=await db.auth.getUser()
@@ -19,7 +20,8 @@ app.innerHTML='<div class="dashboard"><aside>'+logo+'<p><small>ADMIN MASTER</sma
 const target=app.querySelector('#workspace')
 app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});app.querySelector('#logout').onclick=async()=>{await db.auth.signOut();location.href='/admin'}
 function dest(m){return ({inicio:'Página inicial',busca:'Todos os repositórios',prompts:'Prompts',tutoriais:'Tutoriais',videos:'Busca por vídeo',contato:'Página de contato',categoria:categories.find(c=>c.id===m.category_id)?.name})[m.destination]}
-if(tab==='overview'){target.innerHTML='<p>Acompanhe o catálogo e as solicitações da GitMK.</p><div class="stats">'+[[categories.length,'Categorias','categories'],[menu.length,'Itens de menu','menu'],[requests.length,'Solicitações','requests']].map(([n,v,t])=>'<button data-open="'+t+'"><span>'+v+'</span><strong>'+n+'</strong></button>').join('')+'</div><div class="adminpanels"><article class="panel"><h2>Categorias da loja</h2>'+categories.map(c=>'<p class="line"><img src="'+art(c.artwork)+'" alt="">'+esc(c.name)+'</p>').join('')+'</article><article class="panel"><h2>Menu publicado</h2>'+menu.map(m=>'<p class="line">'+esc(m.label)+' <small>'+esc(dest(m))+'</small></p>').join('')+'</article></div><article class="panel"><h2>Solicitações recentes</h2>'+(!requests.length?'Nenhuma solicitação recebida.':requests.slice(0,5).map(r=>'<p>'+esc(r.customer)+' · '+esc(r.kind)+' · '+esc(r.status)+'</p>').join(''))+'</article>';target.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{tab=b.dataset.open;render()});return}
+if(tab==='overview'){target.innerHTML='<p>Acompanhe o catálogo e as solicitações da GitMK.</p><div class="stats">'+[[categories.length,'Categorias','categories'],[menu.length,'Itens de menu','menu'],[requests.length,'Solicitações','requests']].map(([n,v,t])=>'<button data-open="'+t+'"><span>'+v+'</span><strong>'+n+'</strong></button>').join('')+'</div><article class="panel" id="clicks"></article><div class="adminpanels"><article class="panel"><h2>Categorias da loja</h2>'+categories.map(c=>'<p class="line"><img src="'+art(c.artwork)+'" alt="">'+esc(c.name)+'</p>').join('')+'</article><article class="panel"><h2>Menu publicado</h2>'+menu.map(m=>'<p class="line">'+esc(m.label)+' <small>'+esc(dest(m))+'</small></p>').join('')+'</article></div><article class="panel"><h2>Solicitações recentes</h2>'+(!requests.length?'Nenhuma solicitação recebida.':requests.slice(0,5).map(r=>'<p>'+esc(r.customer)+' · '+esc(r.kind)+' · '+esc(r.status)+'</p>').join(''))+'</article>';target.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{tab=b.dataset.open;render()});await showClicks(target.querySelector('#clicks'),5);return}
+if(tab==='clicks'){target.innerHTML='<article class="panel"></article>';await showClicks(target.firstElementChild);return}
 if(tab==='products'){await manageProducts(target,categories,render);return}
 if(tab==='posts'){await managePosts(target,render);return}
 if(tab==='poll'){await managePoll(target,render);return}
