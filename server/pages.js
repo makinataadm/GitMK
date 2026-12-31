@@ -84,7 +84,7 @@ const faq=[
   ['Posso usar os projetos de graça?','A maioria dos repositórios do catálogo tem licença aberta e não cobra pelo código. Alguns limitam o uso comercial ou dependem de serviços pagos. A ficha mostra a licença, mas a regra que vale é a do repositório original.']
 ]
 function home(d){
-  const groups=used(d),repos=d.products.filter(githubRepo),top=byStars(repos).slice(0,8),prompts=d.posts.filter(p=>p.kind==='prompt'),tutorials=d.posts.filter(p=>p.kind==='tutorial')
+  const groups=used(d),repos=d.products.filter(githubRepo),top=byStars(repos).slice(0,4),prompts=d.posts.filter(p=>p.kind==='prompt'),tutorials=d.posts.filter(p=>p.kind==='tutorial')
   const description='Descubra repositórios do GitHub para IA, sites, vídeo, marketing e dados. Veja em português o que cada um faz, a licença e como instalar.'
   const checked=latest(repos.map(p=>p.details.github?.checked_at))
   return layout(d,{path:'/',ads:true,title:'Repositórios do GitHub para IA em português | GitMK',description,schema:[{...organization,description},{'@type':'WebSite','@id':abs('/#site'),name:'GitMK',url:abs('/'),inLanguage:'pt-BR',publisher:{'@id':organization['@id']}}],body:
