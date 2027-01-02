@@ -45,7 +45,7 @@ function layout(d,{path,title,description,body,schema=[],index=true,ads=false,im
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}"><script src="/site.js?v=${VERSION}" defer></script>`,
     schema.length?`<script type="application/ld+json">${json({'@context':'https://schema.org','@graph':schema})}</script>`:''
   ].join('')
-  const nav=d.menu.map(m=>{const to=menuUrl(m,d);return `<a${m.destination==='contato'?' class="talk"':''} href="${esc(to)}"${to===path?' aria-current="page"':''}>${esc(m.label)}</a>`}).join('')
+  const nav=d.menu.map(m=>{const to=menuUrl(m,d);return `<a${m.destination==='contato'?' class="talk"':''} href="${esc(to)}"${to===path.split('?')[0]?' aria-current="page"':''}>${esc(m.label)}</a>`}).join('')
   const footer='<footer><div>'+logo+'<p>Repositórios do GitHub para IA, explicados em português.</p></div><nav aria-label="Rodapé"><a href="/repositorios">Repositórios</a><a href="/prompts">Prompts</a><a href="/tutoriais">Tutoriais</a><a href="/sobre">Sobre</a><a href="/contato">Contato</a><a href="/privacidade">Privacidade e cookies</a><a href="/termos">Termos de uso</a>'+(ANALYTICS?'<button type="button" id="cookies">Preferências de cookies</button>':'')+'</nav><p class="legal">Projeto independente, sem vínculo com o GitHub nem com os autores dos repositórios. As marcas pertencem aos seus donos.</p></footer>'
   return {status,body:`<!doctype html><html lang="pt-BR"><head>${head}</head><body${ANALYTICS?` data-analytics="${ANALYTICS}"`:''}><a class="skip" href="#conteudo">Ir para o conteúdo</a><header><div class="bar"><div class="brand">${logo}${favorite}</div><nav aria-label="Menu principal">${nav}</nav></div></header><main id="conteudo">${body}</main>${footer}${['/privacidade','/termos','/contato'].includes(path)||status!==200?'':pollBox(d.poll)}</body></html>`}
 }
@@ -75,6 +75,17 @@ const used=d=>d.categories.map(c=>[c,d.products.filter(p=>p.category_id===c.id)]
 const byStars=items=>[...items].sort((a,b)=>(b.details?.github?.stars??-1)-(a.details?.github?.stars??-1)||a.name.localeCompare(b.name,'pt-BR'))
 const chips=(d,active)=>'<nav class="chips" aria-label="Categorias"><a class="'+(active?'':'active')+'" href="/repositorios">Todos</a>'+used(d).map(([c])=>`<a class="${active===c.id?'active':''}" href="${esc(categoryUrl(c.id,d.categories))}">${esc(c.name)}</a>`).join('')+'</nav>'
 
+// Listas longas: 25 itens por página, no endereço ?pagina=2. A primeira página fica no endereço sem número.
+const PER_PAGE=25
+function paginate(items,url){
+  const total=Math.max(1,Math.ceil(items.length/PER_PAGE)),asked=url.searchParams.get('pagina'),n=Number(asked),valid=asked===null||/^[1-9]\d*$/.test(asked)&&n>1&&n<=total,page=valid&&asked!==null?n:1
+  const link=i=>{const q=new URLSearchParams(url.searchParams);q.delete('pagina');if(i>1)q.set('pagina',i);return url.pathname+(q.size?'?'+q:'')}
+  const numbers=[...Array(total)].map((_,i)=>i+1).filter(i=>i===1||i===total||Math.abs(i-page)<=(page===1||page===total?2:1))
+  const step=(i,label,rel)=>i>=1&&i<=total?`<a rel="${rel}" href="${esc(link(i))}">${label}</a>`:''
+  return {page,total,valid,path:link(page),first:link(1),items:items.slice((page-1)*PER_PAGE,page*PER_PAGE),suffix:page>1?` – página ${page}`:'',
+    html:total>1?'<nav class="chips pages" aria-label="Páginas">'+step(page-1,'← Anterior','prev')+numbers.map((i,k)=>(k&&i-numbers[k-1]>1?'<span>…</span>':'')+`<a class="${i===page?'active':''}" href="${esc(link(i))}" aria-label="Página ${i}"${i===page?' aria-current="page"':''}>${i}</a>`).join('')+step(page+1,'Próxima →','next')+'</nav>':''}
+}
+
 // ---------- Páginas ----------
 const faq=[
   ['O que é o GitHub?','O GitHub é um site onde programadores guardam, publicam e desenvolvem projetos de software em conjunto. Muitos desses projetos são abertos: qualquer pessoa pode ver o código, baixar e usar, seguindo a licença escolhida pelo autor.'],
@@ -96,19 +107,21 @@ function home(d){
     <section class="section"><h2>Escolha sem abrir <em>dezenas de abas</em></h2><div class="steps"><article><div><h3>Entenda para que serve</h3>Cada ficha resume o README em português e diz para quem o projeto é indicado.</div></article><article><div><h3>Confira a compatibilidade</h3>Veja se funciona com Claude, ChatGPT, Codex, Cursor ou Gemini, e qual é a licença.</div></article><article><div><h3>Instale pela fonte oficial</h3>Copie o comando publicado no README e siga para o repositório original.</div></article></div></section>
     <section class="section article faq"><h2>Dúvidas comuns sobre o GitHub</h2>${faq.map(([q,a])=>`<h3>${q}</h3><p>${a}</p>`).join('')}</section>`+suggest})
 }
-function repositories(d){
-  const path='/repositorios',items=byStars(d.products),c=crumbs([['Início','/'],['Repositórios',path]])
-  return layout(d,{path,ads:true,title:'Lista de repositórios do GitHub por categoria | GitMK',description:`Lista com ${items.length} projetos de IA, design, vídeo, marketing e dados. Veja o que cada um faz, a licença e como instalar.`,schema:[c.schema,itemList('Lista de repositórios do GitHub por categoria',path,items.map(p=>[p.name,productUrl(p,d.products)]))],body:
-    c.html+`<h1>Lista de repositórios <em>do GitHub</em></h1><p class="lead">São ${items.length} projetos, dos que têm mais estrelas no GitHub para os que têm menos. Escolha uma categoria ou <a href="/busca">use a busca com filtros</a>.</p>`+chips(d)+cards(items,p=>productCard(p,d),'Nenhum repositório publicado ainda.')+suggest})
+function repositories(d,url){
+  const items=byStars(d.products),pg=paginate(items,url),path=pg.path,c=crumbs([['Início','/'],['Repositórios','/repositorios']])
+  if(!pg.valid)return {redirect:pg.first}
+  return layout(d,{path,ads:true,title:`Lista de repositórios do GitHub por categoria${pg.suffix} | GitMK`,description:`Lista com ${items.length} projetos de IA, design, vídeo, marketing e dados. Veja o que cada um faz, a licença e como instalar.`,schema:[c.schema,itemList('Lista de repositórios do GitHub por categoria',path,pg.items.map(p=>[p.name,productUrl(p,d.products)]))],body:
+    c.html+`<h1>Lista de repositórios <em>do GitHub</em></h1><p class="lead">São ${items.length} projetos, dos que têm mais estrelas no GitHub para os que têm menos. Escolha uma categoria ou <a href="/busca">use a busca com filtros</a>.</p>`+chips(d)+cards(pg.items,p=>productCard(p,d),'Nenhum repositório publicado ainda.')+pg.html+suggest})
 }
 // Títulos escolhidos pelas buscas reais no Brasil (Keyword Surfer, dezembro de 2026). As demais categorias usam o próprio nome.
 const categoryTitles={animacaoevideo:'IA para criar vídeos: projetos do GitHub',designdeinterfaces:'IA para criar sites e telas: projetos do GitHub',marketingeanuncios:'IA para marketing e anúncios: projetos do GitHub',colecoesdeskills:'Skills para Claude Code e outras IAs no GitHub'}
-function category(d,c){
-  const path=categoryUrl(c.id,d.categories),items=byStars(d.products.filter(p=>p.category_id===c.id)),repo=items.some(githubRepo)
-  const b=crumbs([['Início','/'],['Repositórios','/repositorios'],[c.name,path]]),starred=items.filter(p=>p.details?.github?.stars!=null)
+function category(d,c,url){
+  const items=byStars(d.products.filter(p=>p.category_id===c.id)),pg=paginate(items,url),path=pg.path,repo=items.some(githubRepo)
+  if(!pg.valid)return {redirect:pg.first}
+  const b=crumbs([['Início','/'],['Repositórios','/repositorios'],[c.name,pg.first]]),starred=pg.items.filter(p=>p.details?.github?.stars!=null)
   const table=starred.length>1?`<section class="section"><h2>Comparação: ${esc(c.name)}</h2><div class="scroll"><table><thead><tr><th scope="col">Repositório</th><th scope="col">Indicado para</th><th scope="col">Licença</th><th scope="col">Estrelas</th></tr></thead><tbody>${starred.map(p=>`<tr><th scope="row"><a href="${esc(productUrl(p,d.products))}">${esc(p.name)}</a></th><td>${esc(p.details.best_for||p.description)}</td><td>${esc(p.details.github.license||'Ver repositório')}</td><td>${number(p.details.github.stars)}</td></tr>`).join('')}</tbody></table></div><p class="note">Estrelas e licença consultadas no GitHub em ${day(latest(starred.map(p=>p.details.github.checked_at)))}.</p></section>`:''
-  return layout(d,{path,index:items.length>0,ads:repo,title:(categoryTitles[slug(c.name)]||(repo?`${c.name}: repositórios do GitHub`:`${c.name} de IA e criação`))+' | GitMK',description:`${c.description} ${count(items.length,'opção explicada','opções explicadas')} em português${repo?', com licença e instalação':''}.`,schema:[b.schema,itemList(c.name,path,items.map(p=>[p.name,productUrl(p,d.products)]))],body:
-    b.html+`<h1>${esc(c.name)}</h1><p class="lead">${esc(c.description)}</p>`+chips(d,c.id)+cards(items,p=>productCard(p,d),'Ainda não há itens nesta categoria. <a href="/repositorios">Ver todos os repositórios</a>.')+table+suggest})
+  return layout(d,{path,index:items.length>0,ads:repo,title:(categoryTitles[slug(c.name)]||(repo?`${c.name}: repositórios do GitHub`:`${c.name} de IA e criação`))+pg.suffix+' | GitMK',description:`${c.description} ${count(items.length,'opção explicada','opções explicadas')} em português${repo?', com licença e instalação':''}.`,schema:[b.schema,itemList(c.name,path,pg.items.map(p=>[p.name,productUrl(p,d.products)]))],body:
+    b.html+`<h1>${esc(c.name)}</h1><p class="lead">${esc(c.description)}</p>`+chips(d,c.id)+cards(pg.items,p=>productCard(p,d),'Ainda não há itens nesta categoria. <a href="/repositorios">Ver todos os repositórios</a>.')+pg.html+table+suggest})
 }
 function installHelp(commands){
   const all=commands.join('\n')
@@ -149,9 +162,11 @@ function search(d,url){
   const has=(...text)=>plain(q).split(/\s+/).every(w=>plain(text.join(' ')).includes(w))
   let items=d.products.filter(p=>(!chosen.length||chosen.includes(p.category_id))&&has(p.name,p.description,p.details?.what_it_does,p.details?.best_for,d.categories.find(c=>c.id===p.category_id)?.name,...aiNames(p)))
   items=sort==='nome'?items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')):sort==='recentes'?items:byStars(items)
-  const texts=q&&!chosen.length?d.posts.filter(p=>has(p.title,p.summary,p.body)):[]
+  const pg=paginate(items,url)
+  if(!pg.valid)return {redirect:pg.first}
+  const texts=q&&!chosen.length&&pg.page===1?d.posts.filter(p=>has(p.title,p.summary,p.body)):[]
   return layout(d,{path:'/busca',index:false,title:(q?`Busca por ${cut(q,40)}`:'Busca')+' | GitMK',description:'Busque repositórios, prompts e tutoriais no GitMK.',body:
-    `<form id="filters" action="/busca" role="search"><section class="searchhero"><h1>Busque <em>repositórios do GitHub</em></h1><div class="searchbox"><input type="search" name="q" aria-label="Buscar no GitMK" placeholder="Vídeo, SEO, Claude Code, 3D…" value="${esc(q)}"><button class="btn">Buscar</button></div></section><section class="results"><fieldset><legend>Categorias</legend>${used(d).map(([c])=>`<label><input type="checkbox" name="categoria" value="${slug(c.name)}"${chosen.includes(c.id)?' checked':''}> ${esc(c.name)}</label>`).join('')}<p><a href="/busca">Limpar filtros</a></p></fieldset><div><div class="row"><h2>${count(items.length,'repositório encontrado','repositórios encontrados')}</h2><select name="ordem" aria-label="Ordenar por">${[['','Mais estrelas'],['recentes','Mais recentes no GitMK'],['nome','Nome']].map(([v,l])=>`<option value="${v}"${v===(sort||'')?' selected':''}>${l}</option>`).join('')}</select></div>${cards(items,p=>productCard(p,d),'Nenhum repositório com esses filtros. Tente outra palavra.')}${texts.length?`<h2>Prompts e tutoriais</h2>${cards(texts,postCard,'')}`:''}</div></section></form>`})
+    `<form id="filters" action="/busca" role="search"><section class="searchhero"><h1>Busque <em>repositórios do GitHub</em></h1><div class="searchbox"><input type="search" name="q" aria-label="Buscar no GitMK" placeholder="Vídeo, SEO, Claude Code, 3D…" value="${esc(q)}"><button class="btn">Buscar</button></div></section><section class="results"><fieldset><legend>Categorias</legend>${used(d).map(([c])=>`<label><input type="checkbox" name="categoria" value="${slug(c.name)}"${chosen.includes(c.id)?' checked':''}> ${esc(c.name)}</label>`).join('')}<p><a href="/busca">Limpar filtros</a></p></fieldset><div><div class="row"><h2>${count(items.length,'repositório encontrado','repositórios encontrados')}</h2><select name="ordem" aria-label="Ordenar por">${[['','Mais estrelas'],['recentes','Mais recentes no GitMK'],['nome','Nome']].map(([v,l])=>`<option value="${v}"${v===(sort||'')?' selected':''}>${l}</option>`).join('')}</select></div>${cards(pg.items,p=>productCard(p,d),'Nenhum repositório com esses filtros. Tente outra palavra.')}${pg.html}${texts.length?`<h2>Prompts e tutoriais</h2>${cards(texts,postCard,'')}`:''}</div></section></form>`})
 }
 const contactForm=`<form id="contact" class="panel" data-key="${SUPABASE_KEY}"><label>Nome<input name="customer_name" required minlength="2" maxlength="100" autocomplete="name"></label><label>E-mail<input name="customer_email" required type="email" maxlength="254" autocomplete="email"></label><label>Mensagem<textarea required name="details" minlength="5" maxlength="2000" rows="6"></textarea></label><p class="note">Usamos esses dados só para responder. Veja a <a href="/privacidade">política de privacidade</a>.</p><button class="btn">Enviar mensagem</button><p role="status"></p><noscript><p>Ative o JavaScript para enviar o formulário.</p></noscript></form>`
 function text(d,path,name,title,description,body){
@@ -191,7 +206,7 @@ export function render(url,d){
     return search(d,url)
   }
   if(path!==url.pathname)return redirect(path.replace(/^\/+/,'/')+url.search)
-  const pages={'/':()=>home(d),'/repositorios':()=>repositories(d),'/prompts':()=>posts(d,'prompt'),'/tutoriais':()=>posts(d,'tutorial'),
+  const pages={'/':()=>home(d),'/repositorios':()=>repositories(d,url),'/prompts':()=>posts(d,'prompt'),'/tutoriais':()=>posts(d,'tutorial'),
     '/sobre':()=>text(d,path,'Sobre','Sobre o GitMK e como as fichas são feitas','Conheça o GitMK, de onde vêm as informações das fichas e como pedir uma correção.',about),
     '/privacidade':()=>text(d,path,'Privacidade e cookies','Política de privacidade e cookies','Quais dados o GitMK recebe, para que servem, uso de cookies e como pedir a exclusão.',privacy({ads:Boolean(PUBLISHER),analytics:Boolean(ANALYTICS)})),
     '/termos':()=>text(d,path,'Termos de uso','Termos de uso','Regras de uso do GitMK, conteúdo de terceiros, licenças e responsabilidades.',terms),
@@ -200,7 +215,7 @@ export function render(url,d){
   const [,section,ref,extra]=name.split('/')
   if(ref&&extra===undefined){
     if(section==='produto'){const p=findByRef(ref,d.products);if(p){const to=productUrl(p,d.products);return to===path?product(d,p):redirect(to)}}
-    if(section==='categoria'){const c=findByRef(ref,d.categories);if(c){const to=categoryUrl(c.id,d.categories);return to===path?category(d,c):redirect(to)}}
+    if(section==='categoria'){const c=findByRef(ref,d.categories);if(c){const to=categoryUrl(c.id,d.categories);return to===path?category(d,c,url):redirect(to)}}
     const p=d.posts.find(p=>'/'+section===kinds[p.kind].path&&p.slug===ref);if(p)return post(d,p)
   }
   return notFound(d)
